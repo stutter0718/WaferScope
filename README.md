@@ -2,6 +2,22 @@
 
 **WaferScope** 是一款 100% 本地离线运行的跨平台半导体晶圆量测数据分析与批量对比桌面软件（Electron + React/TypeScript + Python 科学计算内核），面向日常工艺工程（刻蚀 / 薄膜沉积 / CMP / 光刻）的多片 DOE 对比与汇报场景。
 
+## 界面预览
+
+> 以下演示均基于 100% 合成数学测试数据（300 mm 晶圆、49 点规则方阵）生成。
+
+### 1. 单片模式（类 Excel 数据表 + 批量晶圆图对比）
+![单片模式工作区](docs/screenshots/single-mode.png)
+
+### 2. 差值模式（Pre / Post 成对录入与刻蚀速率 ER / 沉积速率 DR）
+![差值与速率模式](docs/screenshots/diff-mode.png)
+
+### 3. 单图详情、统计面板与交互式异常点软剔除
+![单图详情与异常点管理](docs/screenshots/inspector-modal.png)
+
+### 4. 一键 PPT 汇报拼版总图导出
+![多片 DOE 拼版总图](docs/screenshots/batch-contact-sheet.png)
+
 ## 核心特性
 
 - **双工作模式（各自独立数据与 40 步撤销历史）**
