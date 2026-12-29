@@ -1,0 +1,121 @@
+{
+  "project": "WaferScope",
+  "release_version": "1.0.0",
+  "generated_at_utc": "2026-12-28T07:34:59+00:00",
+  "copyleft_audit_passed": true,
+  "offline_verified": true,
+  "components": [
+    {
+      "ecosystem": "runtime",
+      "name": "CPython",
+      "version": "3.14.11",
+      "license": "PSF-2.0",
+      "home_page": "https://www.python.org/"
+    },
+    {
+      "ecosystem": "npm/desktop",
+      "name": "electron",
+      "version": "35.7.5",
+      "license": "MIT",
+      "home_page": ""
+    },
+    {
+      "ecosystem": "npm/desktop",
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT",
+      "home_page": "https://react.dev/"
+    },
+    {
+      "ecosystem": "npm/desktop",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "license": "MIT",
+      "home_page": "https://react.dev/"
+    },
+    {
+      "ecosystem": "python",
+      "name": "numpy",
+      "version": "2.5.5",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "home_page": "https://numpy.org"
+    },
+    {
+      "ecosystem": "python",
+      "name": "scipy",
+      "version": "1.18.1",
+      "license": "BSD-3-Clause",
+      "home_page": "https://scipy.org/"
+    },
+    {
+      "ecosystem": "python",
+      "name": "matplotlib",
+      "version": "3.11.2",
+      "license": "PSF-based (Matplotlib License, permissive)",
+      "home_page": "https://matplotlib.org"
+    },
+    {
+      "ecosystem": "python",
+      "name": "pillow",
+      "version": "13.0.0",
+      "license": "MIT-CMU",
+      "home_page": "https://pillow.readthedocs.io/en/stable/releasenotes/index.html"
+    },
+    {
+      "ecosystem": "python",
+      "name": "contourpy",
+      "version": "1.4.0",
+      "license": "BSD-3-Clause",
+      "home_page": "https://github.com/contourpy/contourpy"
+    },
+    {
+      "ecosystem": "python",
+      "name": "cycler",
+      "version": "0.12.1",
+      "license": "BSD-3-Clause",
+      "home_page": "https://matplotlib.org/cycler/"
+    },
+    {
+      "ecosystem": "python",
+      "name": "fonttools",
+      "version": "4.69.1",
+      "license": "MIT",
+      "home_page": "http://github.com/fonttools/fonttools"
+    },
+    {
+      "ecosystem": "python",
+      "name": "kiwisolver",
+      "version": "1.5.1",
+      "license": "BSD-3-Clause",
+      "home_page": "https://github.com/nucleic/kiwi"
+    },
+    {
+      "ecosystem": "python",
+      "name": "packaging",
+      "version": "26.4",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "home_page": "https://packaging.pypa.io/"
+    },
+    {
+      "ecosystem": "python",
+      "name": "pyparsing",
+      "version": "3.3.4",
+      "license": "MIT",
+      "home_page": "https://pyparsing-docs.readthedocs.io/en/latest/"
+    },
+    {
+      "ecosystem": "python",
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "license": "BSD-3-Clause",
+      "home_page": "https://github.com/dateutil/dateutil"
+    },
+    {
+      "ecosystem": "python",
+      "name": "tzdata",
+      "version": "2026.6",
+      "license": "Apache-2.0",
+      "home_page": "https://github.com/python/tzdata"
+    }
+  ]
+}
