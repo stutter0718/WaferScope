@@ -60,3 +60,7 @@ npm start
 ## 开源许可
 
 本项目采用 [MIT License](LICENSE) 开源；随发行版捆绑的第三方开源组件许可清单详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 致谢
+
+本项目由 [@stutter0718](https://github.com/stutter0718) 主导需求设计、工艺验收与全流程打磨，并与 **Google Antigravity**（powered by Gemini，[`antigravity-for-github[bot]`](https://github.com/apps/antigravity-for-github)）深度协作完成架构实现、科学计算内核开发与跨平台离线打包。
