@@ -29,7 +29,8 @@ if [ -f "node_modules/electron/dist/electron.exe" ]; then
   rm -rf node_modules
 fi
 
-npm install
+# 由打包脚本统一校验 Electron 并用 ditto 解压，避免 npm 安装阶段留下残缺的 .app。
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install
 npm run typecheck
 npm run build:web
 

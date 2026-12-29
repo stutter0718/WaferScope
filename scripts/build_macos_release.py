@@ -28,6 +28,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
+from xml.parsers.expat import ExpatError
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RELEASE_ROOT = REPO_ROOT / "release"
@@ -108,12 +109,95 @@ def download_relocatable_python(triple: str) -> Path:
     return dest_tar
 
 
+ELECTRON_BIN = "Electron.app/Contents/MacOS/Electron"
+
+
+def check_electron(dist: Path, version: str, arch: str) -> None:
+    contents = dist / "Electron.app" / "Contents"
+    with (contents / "Info.plist").open("rb") as f:
+        info = plistlib.load(f)
+    if (not isinstance(info, dict) or info.get("CFBundleExecutable") != "Electron"
+            or info.get("CFBundleShortVersionString") != version):
+        raise ValueError(f"Info.plist 与 Electron {version} 不匹配")
+    renderer = "Electron Helper (Renderer)"
+    framework = contents / "Frameworks" / "Electron Framework.framework"
+    for path in (
+        contents / "Resources" / "electron.icns",
+        contents / "Frameworks" / f"{renderer}.app" / "Contents" / "MacOS" / renderer,
+        framework / "Electron Framework",
+        framework / "Resources" / "icudtl.dat",
+        framework / "Resources" / "resources.pak",
+    ):
+        if not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"缺少或损坏的文件: {path}")
+    result = subprocess.run(
+        [str(dist / ELECTRON_BIN), "-p", "process.versions.electron + '/' + process.arch"],
+        env={**os.environ, "ELECTRON_RUN_AS_NODE": "1"},
+        capture_output=True, text=True, timeout=20,
+    )
+    if result.returncode or result.stdout.strip() != f"{version}/{arch}":
+        raise ValueError(f"Electron 运行检查失败，预期 {version}/{arch}: {result.stdout} {result.stderr}")
+
+
+def download_electron(package: Path, arch: str) -> Path:
+    # 复用 Electron 自带的下载器、镜像配置和 SHA-256 校验清单。
+    script = """
+        const { downloadArtifact } = require('@electron/get');
+        downloadArtifact({
+            version: require('./package.json').version, artifactName: 'electron',
+            platform: 'darwin', arch: process.argv[1],
+            cacheRoot: process.env.electron_config_cache,
+            checksums: require('./checksums.json')
+        }).then(file => console.log(file)).catch(err => {
+            console.error(err.message);
+            process.exitCode = 1;
+        });
+    """
+    result = subprocess.run(["node", "-e", script, arch], cwd=package, text=True,
+                            stdout=subprocess.PIPE, timeout=300)
+    if result.returncode or not result.stdout.strip():
+        raise RuntimeError("Electron 下载或校验失败，请检查网络和 Electron 镜像配置后重试")
+    return Path(result.stdout.strip().splitlines()[-1])
+
+
+def ensure_electron(package: Path, arch: str) -> Path:
+    metadata = package / "package.json"
+    if not metadata.is_file():
+        raise FileNotFoundError("缺少 Electron npm 包，请先在 desktop/ 执行 npm install")
+    version = json.loads(metadata.read_text(encoding="utf-8"))["version"]
+    dist = package / "dist"
+    marker = package / "path.txt"
+    try:
+        check_electron(dist, version, arch)
+    except (OSError, ValueError, ExpatError, subprocess.TimeoutExpired) as exc:
+        print(f"  Electron 未安装或不完整 ({exc})，正在自动修复 {version}/{arch}...", flush=True)
+        archive = download_electron(package, arch)
+        # 同一文件系统内暂存，验证成功前不动旧依赖和发布目录。
+        with tempfile.TemporaryDirectory(dir=package, prefix=".electron-") as tmp:
+            staged = Path(tmp) / "dist"
+            run_cmd(["ditto", "-x", "-k", str(archive), str(staged)])
+            check_electron(staged, version, arch)
+            backup = Path(tmp) / "previous"
+            if dist.exists() or dist.is_symlink():
+                dist.rename(backup)
+            try:
+                staged.rename(dist)
+            except OSError:
+                if backup.exists() or backup.is_symlink():
+                    backup.rename(dist)
+                raise
+        print("  Electron 修复成功")
+    if not marker.is_file() or marker.read_bytes() != ELECTRON_BIN.encode():
+        with tempfile.TemporaryDirectory(dir=package) as tmp:
+            new_marker = Path(tmp) / "path.txt"
+            new_marker.write_text(ELECTRON_BIN, encoding="utf-8")
+            new_marker.replace(marker)
+    return dist / "Electron.app"
+
+
 def build_electron_app_bundle(app_bundle: Path) -> None:
-    elec_app = REPO_ROOT / "desktop" / "node_modules" / "electron" / "dist" / "Electron.app"
-    if not elec_app.is_dir():
-        raise FileNotFoundError(
-            f"未找到 macOS Electron.app: {elec_app}\n请先在 desktop/ 目录执行 npm install && npm run build:web"
-        )
+    package = REPO_ROOT / "desktop" / "node_modules" / "electron"
+    elec_app = ensure_electron(package, detect_arch()[0])
     if app_bundle.exists():
         shutil.rmtree(app_bundle)
     app_bundle.parent.mkdir(parents=True, exist_ok=True)
