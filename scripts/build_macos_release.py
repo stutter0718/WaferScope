@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -60,13 +61,28 @@ def detect_arch() -> tuple[str, str]:
     raise RuntimeError(f"不支持的 macOS 架构: {machine}")
 
 
+def select_python_archive(names: list[str], triple: str) -> str | None:
+    """缓存和下载使用同一规则，仅接受稳定标准版，排除 freethreaded 等变体。"""
+    preferred = ("3.13", "3.12", "3.14")
+    pattern = re.compile(
+        rf"cpython-(3\.\d+)\.(\d+)\+(\d+)-{re.escape(triple)}-install_only(_stripped)?\.tar\.gz"
+    )
+    candidates = []
+    for name in names:
+        match = pattern.fullmatch(name)
+        if match and match[1] in preferred:
+            candidates.append((preferred.index(match[1]), -int(match[2]), -int(match[3]),
+                               match[4] is None, name))
+    return min(candidates)[-1] if candidates else None
+
+
 def download_relocatable_python(triple: str) -> Path:
-    """获取可重定位 CPython 3.13（install_only_stripped），确保产物拷到任意同架构 Mac 离线可用。"""
+    """优先使用可重定位的标准版 CPython 3.13。"""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cached = sorted(CACHE_DIR.glob(f"cpython-3.*-{triple}-install_only*.tar.gz"))
+    cached = select_python_archive([p.name for p in CACHE_DIR.iterdir() if p.is_file()], triple)
     if cached:
-        print(f"  使用本地缓存的可重定位 Python: {cached[-1].name}")
-        return cached[-1]
+        print(f"  使用本地缓存的可重定位 Python: {cached}")
+        return CACHE_DIR / cached
 
     api_url = "https://api.github.com/repos/astral-sh/python-build-standalone/releases/latest"
     print(f"  正在查询最新可重定位 Python ({triple})...")
@@ -74,30 +90,11 @@ def download_relocatable_python(triple: str) -> Path:
     with urllib.request.urlopen(req, timeout=30) as resp:
         rel = json.loads(resp.read().decode("utf-8"))
 
-    chosen_asset = None
-    for preferred_py in ("cpython-3.13.", "cpython-3.12.", "cpython-3.14."):
-        for asset in rel.get("assets", []):
-            name = asset.get("name", "")
-            if (
-                name.startswith(preferred_py)
-                and triple in name
-                and name.endswith("install_only_stripped.tar.gz")
-            ):
-                chosen_asset = asset
-                break
-        if chosen_asset:
-            break
-
-    if not chosen_asset:
-        for asset in rel.get("assets", []):
-            name = asset.get("name", "")
-            if name.startswith("cpython-3.") and triple in name and "install_only" in name and name.endswith(".tar.gz"):
-                chosen_asset = asset
-                break
-
-    if not chosen_asset:
-        raise RuntimeError(f"未在 python-build-standalone 最新版本中找到 {triple} 发行包")
-
+    assets = {asset["name"]: asset for asset in rel.get("assets", [])}
+    name = select_python_archive(list(assets), triple)
+    if not name:
+        raise RuntimeError(f"未找到 {triple} 的标准版 CPython 3.13、3.12 或 3.14 安装包")
+    chosen_asset = assets[name]
     dl_url = chosen_asset["browser_download_url"]
     dest_tar = CACHE_DIR / chosen_asset["name"]
     tmp_tar = dest_tar.with_suffix(".part")
@@ -264,7 +261,7 @@ def bundle_python_into_app(app_bundle: Path, triple: str) -> None:
         "PYTHONNOUSERSITE": "1",
         "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     }
-    run_cmd([str(py_bin), "-m", "pip", "install", "--no-cache-dir", *RUNTIME_PIP_PACKAGES], env=pip_env)
+    run_cmd([str(py_bin), "-m", "pip", "install", "--no-cache-dir", "--prefer-binary", *RUNTIME_PIP_PACKAGES], env=pip_env)
 
     # 裁剪不必要的测试/缓存文件（保留 numpy/testing，供 scipy array_api_compat 导入）
     for root, dirs, files in os.walk(py_dest, topdown=True):
